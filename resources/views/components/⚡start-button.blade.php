@@ -2,8 +2,11 @@
 
 use Livewire\Attributes\Async;
 use Livewire\Component;
+use Livewire\Attributes\Isolate;
 
-new class extends Component
+new
+// #[Isolate]
+class extends Component
 {
     public string $startTime;
 

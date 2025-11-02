@@ -4094,7 +4094,7 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
   // js/request/interactions.js
   function coordinateNetworkInteractions(messageBus2) {
     interceptPartition(({ message, compileRequest }) => {
-      if (message.component.isIsolated || message.isAsync()) {
+      if (message.isIsolated() || message.isAsync()) {
         compileRequest([message]);
       }
     });
@@ -4190,7 +4190,7 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
       return this.aborted;
     }
     isAsync() {
-      return [...this.messages].some((message) => message.isAsync());
+      return [...this.messages].some((message) => message.isAsync() || message.isIsolated());
     }
     onSend({ responsePromise }) {
       this.interceptors.forEach((interceptor2) => interceptor2.onSend({ responsePromise }));
@@ -4597,8 +4597,11 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
     isCancelled() {
       return this.cancelled;
     }
+    isIsolated() {
+      return this.component.isIsolated;
+    }
     isAsync() {
-      return Array.from(this.actions).every((action) => action.isAsync());
+      return Array.from(this.actions).some((action) => action.isAsync());
     }
     onSend() {
       this.interceptors.forEach((interceptor2) => interceptor2.onSend({
@@ -4831,7 +4834,7 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
       }
       let hasFoundRequest = false;
       requests.forEach((request) => {
-        if (!request.isAsync() && !hasFoundRequest) {
+        if (!hasFoundRequest && !request.isAsync()) {
           request.addMessage(message);
           hasFoundRequest = true;
         }

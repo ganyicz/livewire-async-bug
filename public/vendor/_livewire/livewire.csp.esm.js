@@ -9824,7 +9824,7 @@ function runFinishers(finishers, result) {
 // js/request/interactions.js
 function coordinateNetworkInteractions(messageBus2) {
   interceptPartition(({ message, compileRequest }) => {
-    if (message.component.isIsolated || message.isAsync()) {
+    if (message.isIsolated() || message.isAsync()) {
       compileRequest([message]);
     }
   });
@@ -9920,7 +9920,7 @@ var MessageRequest = class {
     return this.aborted;
   }
   isAsync() {
-    return [...this.messages].some((message) => message.isAsync());
+    return [...this.messages].some((message) => message.isAsync() || message.isIsolated());
   }
   onSend({ responsePromise }) {
     this.interceptors.forEach((interceptor) => interceptor.onSend({ responsePromise }));
@@ -10327,8 +10327,11 @@ var Message = class {
   isCancelled() {
     return this.cancelled;
   }
+  isIsolated() {
+    return this.component.isIsolated;
+  }
   isAsync() {
-    return Array.from(this.actions).every((action) => action.isAsync());
+    return Array.from(this.actions).some((action) => action.isAsync());
   }
   onSend() {
     this.interceptors.forEach((interceptor) => interceptor.onSend({
@@ -10561,7 +10564,7 @@ function sendMessages() {
     }
     let hasFoundRequest = false;
     requests.forEach((request) => {
-      if (!request.isAsync() && !hasFoundRequest) {
+      if (!hasFoundRequest && !request.isAsync()) {
         request.addMessage(message);
         hasFoundRequest = true;
       }
